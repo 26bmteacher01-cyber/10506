@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스마트 클래스 알리미</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pretendard Font CDN -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F4F7FB;
+            color: #1E293B;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+        .card-hover { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+        .card-hover:hover { transform: translateY(-2px); }
+        @keyframes urgentPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.18); }
+            50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+        }
+        .urgent-glow { animation: urgentPulse 2.4s infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 고정 헤더 & 역할 전환기 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <!-- 앱 타이틀 -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+                            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">스마트 클래스 알리미</h1>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                                    2026년 12월 18일 (금)
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 font-medium mt-0.5">수행평가 · 학교 일정(달력) · 오늘의 급식 · Q&A 통합 알림장</p>
+                        </div>
+                    </div>
+
+                    <button onclick="openResetModal()" class="sm:hidden p-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50" title="데이터 초기화">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- 우측: 역할 전환 (학생 / 관리자) -->
+                <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 self-start sm:self-auto">
+                    <button id="roleStudentBtn" onclick="switchToStudent()" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5">
+                        <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                        <span>학생</span>
+                    </button>
+                    <button id="roleAdminBtn" onclick="handleAdminButtonClick()" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                        <span id="roleAdminLabel">관리자</span>
+                    </button>
+                    <button onclick="openResetModal()" class="hidden sm:flex items-center justify-center p-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 transition" title="데이터 초기화">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 메인 탭 네비게이션 -->
+            <nav class="flex items-center gap-2 mt-3 pt-2.5 border-t border-slate-100 overflow-x-auto pb-0.5">
+                <button id="navTabNotices" onclick="switchMainTab('notices')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition whitespace-nowrap flex items-center gap-1.5">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    <span>수행평가 · 공지</span>
+                </button>
+                <button id="navTabCalendar" onclick="switchMainTab('calendar')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition whitespace-nowrap flex items-center gap-1.5">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>학교 일정 (달력)</span>
+                </button>
+                <button id="navTabMeal" onclick="switchMainTab('meal')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition whitespace-nowrap flex items-center gap-1.5">
+                    <i data-lucide="utensils" class="w-4 h-4"></i>
+                    <span>오늘의 급식</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ========================================= -->
+        <!-- 탭 1: 수행평가 · 공지 -->
+        <!-- ========================================= -->
+        <section id="sectionNotices" class="space-y-5">
+            <!-- 상단 요약 배너 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div onclick="setNoticeFilter('urgent')" class="cursor-pointer bg-white rounded-2xl p-4 border-2 border-red-200 hover:border-red-400 shadow-sm transition flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="px-2 py-0.5 rounded-md bg-red-100 text-[#DC2626] text-[11px] font-black">🚨 D-7 이내 임박</span>
+                        <h2 id="dashUrgentTitle" class="text-sm sm:text-base font-black text-[#DC2626] mt-1.5 truncate">불러오는 중...</h2>
+                        <p id="dashUrgentDesc" class="text-xs text-slate-500 mt-0.5 truncate">클릭하면 임박한 일정을 모아봅니다.</p>
+                    </div>
+                    <div id="dashUrgentBadge" class="w-12 h-12 rounded-2xl bg-[#DC2626] text-white flex items-center justify-center font-black text-xs shrink-0">
+                        D-?
+                    </div>
+                </div>
+
+                <div onclick="switchMainTab('calendar')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 hover:border-blue-300 shadow-sm transition flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">📅 다가오는 학교 일정</span>
+                        <h3 id="dashNextEventTitle" class="text-sm sm:text-base font-black text-slate-900 mt-1.5 truncate">동아리 활동 발표회</h3>
+                        <p id="dashNextEventDate" class="text-xs text-slate-500 mt-0.5 truncate">2026-12-18 (오늘)</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+                    <div>
+                        <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-extrabold">✅ 읽음 확인 현황</span>
+                        <h3 id="dashReadSummary" class="text-sm sm:text-base font-black text-slate-900 mt-1.5">집계 중...</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">카드를 열어 확인 버튼을 눌러보세요.</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 필터 & 관리자 추가 버튼 -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button id="nFilterAll" onclick="setNoticeFilter('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">전체</button>
+                    <button id="nFilterAssessment" onclick="setNoticeFilter('assessment')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">수행평가</button>
+                    <button id="nFilterGeneral" onclick="setNoticeFilter('general')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">일반공지</button>
+                    <button id="nFilterUrgent" onclick="setNoticeFilter('urgent')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">🚨 D-7 이내 임박</button>
+                </div>
+
+                <button id="addNoticeBtn" onclick="openNoticeFormModal()" class="hidden px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>새 수행평가 / 공지 등록</span>
+                </button>
+            </div>
+
+            <!-- 공지 카드 그리드 -->
+            <div id="noticesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- JS 동적 렌더링 -->
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- 탭 2: 학교 일정 (학사일정 달력 & 목록) -->
+        <!-- ========================================= -->
+        <section id="sectionCalendar" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- 좌측 7칸: 월간 달력 -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <button onclick="changeCalendarMonth(-1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition flex items-center gap-1">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span>이전 달</span>
+                        </button>
+                        <div class="text-center">
+                            <h2 id="calendarMonthTitle" class="text-lg sm:text-xl font-black text-slate-900">2026년 12월</h2>
+                            <button onclick="resetCalendarToToday()" class="text-[11px] font-bold text-blue-600 hover:underline">오늘(12/18)로 이동</button>
+                        </div>
+                        <button onclick="changeCalendarMonth(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition flex items-center gap-1">
+                            <span>다음 달</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- 요일 헤더 -->
+                    <div class="grid grid-cols-7 text-center text-xs font-extrabold text-slate-500 mb-2">
+                        <div class="text-red-500">일</div>
+                        <div>월</div>
+                        <div>화</div>
+                        <div>수</div>
+                        <div>목</div>
+                        <div>금</div>
+                        <div class="text-blue-500">토</div>
+                    </div>
+
+                    <!-- 날짜 그리드 -->
+                    <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-2">
+                        <!-- JS 동적 렌더링 -->
+                    </div>
+
+                    <!-- 범례 -->
+                    <div class="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-slate-100 text-[11px] font-bold text-slate-600">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>학사</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>행사</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>휴일/공휴일</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>시험</span>
+                    </div>
+                </div>
+
+                <!-- 우측 5칸: 선택된 날짜 상세 일정 -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                            <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">선택된 날짜 일정</span>
+                            <h3 id="selectedCalDateTitle" class="text-base sm:text-lg font-black text-slate-900 mt-1">2026년 12월 18일 (금)</h3>
+                        </div>
+                        <button id="addEventBtnTop" onclick="openEventFormModal()" class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>일정 추가</span>
+                        </button>
+                    </div>
+
+                    <div id="selectedDateEventsList" class="flex-1 space-y-3 py-4 overflow-y-auto max-h-[380px]">
+                        <!-- JS 동적 렌더링 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단: 다가오는 학교 일정 전체 목록 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-black text-slate-900">📋 다가오는 학교 일정 목록</h3>
+                        <p class="text-xs text-slate-500">카테고리별로 학사·행사·휴일·시험 일정을 모아볼 수 있습니다.</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button id="eFilterAll" onclick="setEventFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">전체</button>
+                        <button id="eFilter학사" onclick="setEventFilter('학사')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">학사</button>
+                        <button id="eFilter행사" onclick="setEventFilter('행사')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">행사</button>
+                        <button id="eFilter휴일" onclick="setEventFilter('휴일')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">휴일</button>
+                        <button id="eFilter시험" onclick="setEventFilter('시험')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition">시험</button>
+                    </div>
+                </div>
+
+                <div id="upcomingEventsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- JS 동적 렌더링 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- 탭 3: 오늘의 급식 -->
+        <!-- ========================================= -->
+        <section id="sectionMeal" class="hidden space-y-5">
+            <div class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200 shadow-sm max-w-3xl mx-auto">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="utensils" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">오늘의 급식 (중식)</h2>
+                            <p class="text-xs text-slate-500">날짜를 넘겨보며 이번 주·다음 주 식단을 확인하세요.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="openWeeklyMealModal()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold transition flex items-center gap-1.5">
+                            <i data-lucide="table" class="w-4 h-4"></i>
+                            <span>주간 식단표 한눈에 보기</span>
+                        </button>
+                        <button id="editMealBtn" onclick="openMealEditModal()" class="hidden px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold transition flex items-center gap-1.5">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            <span>식단 수정</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 날짜 이동 바 -->
+                <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3 py-2.5 my-5 border border-slate-200">
+                    <button onclick="shiftMealDate(-1)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        <span>이전 날</span>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <span id="selectedMealDateLabel" class="text-sm sm:text-base font-black text-slate-900">2026년 12월 18일 (금)</span>
+                        <button onclick="resetMealToToday()" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-700 text-xs font-extrabold transition">
+                            오늘로
+                        </button>
+                    </div>
+
+                    <button onclick="shiftMealDate(1)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1">
+                        <span>다음 날</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- 급식 메뉴 리스트 -->
+                <div id="mealDisplayBox" class="bg-emerald-50/50 rounded-2xl p-5 border border-emerald-100">
+                    <!-- JS 동적 렌더링 -->
+                </div>
+
+                <!-- 알레르기 유발 식품 19종 안내표 -->
+                <div class="mt-6 pt-5 border-t border-slate-100">
+                    <h4 class="text-xs font-black text-slate-700 mb-2.5 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-emerald-600"></i>
+                        <span>알레르기 유발 식품 19종 번호 안내</span>
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 text-[11px] font-semibold text-slate-600">
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">1. 난류</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">2. 우유</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">3. 메밀</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">4. 땅콩</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">5. 대두</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">6. 밀</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">7. 고등어</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">8. 게</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">9. 새우</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">10. 돼지고기</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">11. 복숭아</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">12. 토마토</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">13. 아황산류</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">14. 호두</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">15. 닭고기</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">16. 쇠고기</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">17. 오징어</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">18. 조개류</span>
+                        <span class="bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">19. 잣</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================= -->
+    <!-- 모달: 관리자 비밀번호 인증 -->
+    <!-- ========================================= -->
+    <div id="adminAuthModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-black text-slate-900">관리자 인증</h3>
+                    <p class="text-xs text-slate-500">선생님·반장·부반장 공용 (비밀번호: 1234)</p>
+                </div>
+            </div>
+            <input id="adminPasswordInput" type="password" placeholder="비밀번호를 입력하세요" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-bold" onkeydown="if(event.key==='Enter') verifyAdminPassword()">
+            <p id="adminAuthError" class="hidden text-xs font-bold text-red-600 mt-2">비밀번호가 일치하지 않습니다. (기본: 1234)</p>
+            <div class="flex items-center gap-2 mt-5">
+                <button onclick="closeModal('adminAuthModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">취소</button>
+                <button onclick="verifyAdminPassword()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">로그인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================= -->
+    <!-- 모달: 수행평가 / 공지 상세 & Q&A -->
+    <!-- ========================================= -->
+    <div id="noticeDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div id="detailModalHeader" class="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <div id="detailBadges" class="flex items-center gap-1.5 flex-wrap mb-1.5"></div>
+                    <h3 id="detailTitle" class="text-lg sm:text-xl font-black text-slate-900"></h3>
+                </div>
+                <button onclick="closeModal('noticeDetailModal')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <div id="detailMetaGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                    <h4 class="text-xs font-black text-slate-700 mb-1.5">상세 안내 / 평가 기준</h4>
+                    <p id="detailDesc" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- 읽음 확인 버튼 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-blue-50/70 p-4 rounded-2xl border border-blue-100">
+                    <div>
+                        <p class="text-xs font-extrabold text-blue-900">이 공지를 확인했나요?</p>
+                        <p id="detailReadCountText" class="text-[11px] text-blue-700 mt-0.5">현재 0명이 확인했습니다.</p>
+                    </div>
